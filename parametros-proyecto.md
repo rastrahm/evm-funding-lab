@@ -93,7 +93,7 @@ Referencia de estilo de docs/contratos: `evm-smart-contracts-suite` (Foundry, pa
 
 ## Alcance v1 (done)
 
-- [ ] API Java + Postgres + worker + adapter EVM
+- [ ] API Spring + Postgres + worker + adapter EVM
 - [ ] Contrato Foundry con anti-replay por hash de idempotencia
 - [ ] Idempotencia HTTP + no doble settle
 - [ ] Deploy JAR en el server
