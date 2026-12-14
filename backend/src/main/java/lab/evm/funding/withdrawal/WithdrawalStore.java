@@ -11,6 +11,12 @@ public interface WithdrawalStore {
 
     InsertOutcome insertAccepted(Withdrawal withdrawal);
 
+    Optional<Withdrawal> claimAttempt(UUID id, int attempt);
+
+    boolean markSettled(UUID id, int attempt, String txHash);
+
+    boolean markFailed(UUID id, int attempt);
+
     sealed interface InsertOutcome {
         record Stored(Withdrawal withdrawal) implements InsertOutcome {
         }

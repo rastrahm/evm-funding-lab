@@ -36,7 +36,7 @@ public class WithdrawalService {
             return replayOrConflict(winner, hash);
         }
         Withdrawal stored = ((WithdrawalStore.InsertOutcome.Stored) outcome).withdrawal();
-        queue.enqueue(stored.id());
+        queue.enqueue(WithdrawalJob.first(stored.id()));
         return new AcceptResult.Created(stored);
     }
 

@@ -10,6 +10,16 @@ spring:
     password: ${DB_PASSWORD:}
   flyway:
     enabled: true
+  data:
+    redis:
+      url: ${REDIS_URL:redis://127.0.0.1:6379}
+
+app:
+  redis:
+    queue-key: ${WITHDRAWAL_QUEUE_KEY:evm-funding-lab:withdrawals}
+  worker:
+    enabled: ${WORKER_ENABLED:true}
+    max-attempts: 3
 
 server:
   port: ${PORT:8080}

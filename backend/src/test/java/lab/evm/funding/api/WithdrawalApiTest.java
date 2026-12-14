@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -15,7 +16,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
-import lab.evm.funding.queue.InMemoryWithdrawalQueue;
+import redis.embedded.RedisServer;
+import lab.evm.funding.withdrawal.WithdrawalQueue;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ import org.springframework.web.client.RestClient;
 class WithdrawalApiTest {
 
     private static final EmbeddedPostgres POSTGRES = startPostgres();
+    private static final RedisServer REDIS = startRedis();
 
     @LocalServerPort
     private int port;
@@ -40,7 +43,7 @@ class WithdrawalApiTest {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private InMemoryWithdrawalQueue queue;
+    private WithdrawalQueue queue;
 
     @Autowired
     private ObjectMapper mapper;
@@ -50,11 +53,15 @@ class WithdrawalApiTest {
         registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl("postgres", "postgres"));
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "");
+        registry.add("spring.data.redis.url", WithdrawalApiTest::redisUrl);
+        registry.add("app.worker.enabled", () -> "false");
+        registry.add("app.redis.queue-key", () -> "test:api:withdrawals");
     }
 
     @AfterAll
-    static void stopPostgres() throws IOException {
+    static void stopServers() throws IOException {
         POSTGRES.close();
+        REDIS.stop();
     }
 
     @Test
@@ -214,6 +221,26 @@ class WithdrawalApiTest {
 
     private static String address() {
         return "0x" + UUID.randomUUID().toString().replace("-", "") + "00000000";
+    }
+
+    private static String redisUrl() {
+        return "redis://127.0.0.1:" + REDIS.ports().get(0);
+    }
+
+    private static RedisServer startRedis() {
+        try {
+            RedisServer server = RedisServer.newRedisServer().port(freePort()).bind("127.0.0.1").build();
+            server.start();
+            return server;
+        } catch (IOException exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+    }
+
+    private static int freePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
     }
 
     private static EmbeddedPostgres startPostgres() {

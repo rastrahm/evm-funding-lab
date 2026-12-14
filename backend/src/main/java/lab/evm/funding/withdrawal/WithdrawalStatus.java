@@ -16,6 +16,10 @@ public enum WithdrawalStatus {
         return wire;
     }
 
+    public boolean isTerminal() {
+        return this == SETTLED || this == FAILED;
+    }
+
     public static WithdrawalStatus parse(String raw) {
         for (WithdrawalStatus status : values()) {
             if (status.wire.equals(raw)) {
