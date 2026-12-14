@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: evm-funding-lab
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/evm_funding_lab}
+    username: ${DB_USER:evm_funding}
+    password: ${DB_PASSWORD:}
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
