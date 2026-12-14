@@ -1,0 +1,85 @@
+package lab.evm.funding.persistence;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import lab.evm.funding.withdrawal.Withdrawal;
+import lab.evm.funding.withdrawal.WithdrawalStatus;
+import lab.evm.funding.withdrawal.WithdrawalStore;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+public class PgWithdrawalStore implements WithdrawalStore {
+
+    private static final String COLUMNS = """
+            id, idempotency_key, body_hash, amount, token, to_address, status, tx_hash, attempts, created_at, updated_at
+            """;
+
+    private static final RowMapper<Withdrawal> ROWS = (rs, rowNumber) -> new Withdrawal(
+            rs.getObject("id", UUID.class),
+            rs.getString("idempotency_key"),
+            rs.getString("body_hash"),
+            rs.getString("amount"),
+            rs.getString("token"),
+            rs.getString("to_address"),
+            WithdrawalStatus.parse(rs.getString("status")),
+            rs.getString("tx_hash"),
+            rs.getInt("attempts"),
+            rs.getObject("created_at", java.time.OffsetDateTime.class).toInstant(),
+            rs.getObject("updated_at", java.time.OffsetDateTime.class).toInstant()
+    );
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    public PgWithdrawalStore(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<Withdrawal> findById(UUID id) {
+        return one("select " + COLUMNS + " from withdrawals where id = :id",
+                new MapSqlParameterSource("id", id));
+    }
+
+    @Override
+    public Optional<Withdrawal> findByIdempotencyKey(String idempotencyKey) {
+        return one("select " + COLUMNS + " from withdrawals where idempotency_key = :idempotencyKey",
+                new MapSqlParameterSource("idempotencyKey", idempotencyKey));
+    }
+
+    @Override
+    @Transactional
+    public InsertOutcome insertAccepted(Withdrawal withdrawal) {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("id", withdrawal.id())
+                .addValue("idempotencyKey", withdrawal.idempotencyKey())
+                .addValue("bodyHash", withdrawal.bodyHash())
+                .addValue("amount", withdrawal.amount())
+                .addValue("token", withdrawal.token())
+                .addValue("toAddress", withdrawal.to())
+                .addValue("status", withdrawal.status().wire());
+        try {
+            Withdrawal stored = jdbc.queryForObject("""
+                    insert into withdrawals (
+                        id, idempotency_key, body_hash, amount, token, to_address, status
+                    ) values (
+                        :id, :idempotencyKey, :bodyHash, :amount, :token, :toAddress, :status
+                    )
+                    returning
+                    """ + COLUMNS, params, ROWS);
+            return new InsertOutcome.Stored(stored);
+        } catch (DuplicateKeyException exception) {
+            return new InsertOutcome.Duplicate();
+        }
+    }
+
+    private Optional<Withdrawal> one(String sql, MapSqlParameterSource params) {
+        return jdbc.query(sql, params, ROWS).stream().findFirst();
+    }
+}
