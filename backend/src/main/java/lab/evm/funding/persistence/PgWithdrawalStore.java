@@ -79,6 +79,58 @@ public class PgWithdrawalStore implements WithdrawalStore {
         }
     }
 
+    @Override
+    @Transactional
+    public Optional<Withdrawal> claimAttempt(UUID id, int attempt) {
+        if (attempt < 1) {
+            throw new IllegalArgumentException("attempt must be at least 1");
+        }
+        if (attempt == 1) {
+            return one("""
+                    update withdrawals
+                    set status = 'processing', attempts = 1
+                    where id = :id and status = 'accepted' and attempts = 0
+                    returning
+                    """ + COLUMNS, new MapSqlParameterSource("id", id));
+        }
+        return one("""
+                update withdrawals
+                set attempts = :attempt
+                where id = :id and status = 'processing' and attempts = :previous
+                returning
+                """ + COLUMNS, new MapSqlParameterSource()
+                .addValue("id", id)
+                .addValue("attempt", attempt)
+                .addValue("previous", attempt - 1));
+    }
+
+    @Override
+    @Transactional
+    public boolean markSettled(UUID id, int attempt, String txHash) {
+        int updated = jdbc.update("""
+                update withdrawals
+                set status = 'settled', tx_hash = :txHash
+                where id = :id and status = 'processing' and attempts = :attempt
+                """, new MapSqlParameterSource()
+                .addValue("id", id)
+                .addValue("attempt", attempt)
+                .addValue("txHash", txHash));
+        return updated == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean markFailed(UUID id, int attempt) {
+        int updated = jdbc.update("""
+                update withdrawals
+                set status = 'failed'
+                where id = :id and status = 'processing' and attempts = :attempt
+                """, new MapSqlParameterSource()
+                .addValue("id", id)
+                .addValue("attempt", attempt));
+        return updated == 1;
+    }
+
     private Optional<Withdrawal> one(String sql, MapSqlParameterSource params) {
         return jdbc.query(sql, params, ROWS).stream().findFirst();
     }
