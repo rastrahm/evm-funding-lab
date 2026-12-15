@@ -1,14 +1,11 @@
 package lab.evm.funding.settlement;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
 import lab.evm.funding.withdrawal.SettlementPort;
 import lab.evm.funding.withdrawal.SettlementResult;
 import lab.evm.funding.withdrawal.Withdrawal;
 
-import org.springframework.stereotype.Component;
+import java.util.concurrent.atomic.AtomicInteger;
 
-@Component
 public final class StubSettlement implements SettlementPort {
 
     public enum Mode {
