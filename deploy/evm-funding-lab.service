@@ -1,0 +1,23 @@
+[Unit]
+Description=evm-funding-lab — withdrawals API on an EVM testnet
+Documentation=file:///home/rolando/Programacion/Solidity/evm-funding-lab/README.es.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/rolando/Programacion/Solidity/evm-funding-lab
+EnvironmentFile=-/home/rolando/Programacion/Solidity/evm-funding-lab/.env
+ExecStart=/usr/lib/jvm/java-21-openjdk-amd64/bin/java -jar /home/rolando/Programacion/Solidity/evm-funding-lab/backend/target/backend-0.1.0-SNAPSHOT.jar
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+SuccessExitStatus=143
+
+# Logs: journalctl --user -u evm-funding-lab.service -f
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=evm-funding-lab
+
+[Install]
+WantedBy=default.target
