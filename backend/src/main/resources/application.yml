@@ -20,6 +20,12 @@ app:
   worker:
     enabled: ${WORKER_ENABLED:true}
     max-attempts: 3
+  chain:
+    # Sepolia. chain-id 0 keeps the stub. Mainnet chain ids are refused.
+    rpc-url: ${ETH_RPC_URL:}
+    chain-id: ${CHAIN_ID:0}
+    signer-key: ${SIGNER_PRIVATE_KEY:}
+    vault-address: ${VAULT_ADDRESS:}
 
 server:
   port: ${PORT:8080}
