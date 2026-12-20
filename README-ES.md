@@ -1,6 +1,6 @@
 # evm-funding-lab
 
-English: [README.md](README.md).
+English: [README-EN.md](README-EN.md). Notas de diseño: [README.md](README.md).
 
 Lab de portafolio. Una API Java acepta un pedido de retiro, lo encola y un worker lo liquida con `LabVault` en **Sepolia** (chain id `11155111`).
 
@@ -10,8 +10,8 @@ Si faltan `ETH_RPC_URL`, `CHAIN_ID`, `SIGNER_PRIVATE_KEY` o `VAULT_ADDRESS`, o s
 
 ## Qué hace
 
-1. `POST /withdrawals` persiste el pedido en Postgres como `accepted` y lo encola en Redis. La respuesta no espera la transacción.
-2. El worker lo pasa a `processing` y lo liquida.
+1. `POST /withdrawals` persiste el pedido en Postgres como `accepted` y encola `uuid:1` en Redis. La respuesta no espera la transacción. Un alta responde `201`.
+2. El worker reclama el intento, pasa la fila a `processing` y la liquida.
 3. `GET /withdrawals/{id}` muestra el estado vigente: `accepted → processing → settled | failed`.
 
 Postgres es la fuente de verdad del pedido. La cadena solo registra la liquidación.
@@ -86,6 +86,8 @@ El script rechaza los chain id `1`, `10`, `56`, `137`, `8453`, `42161` y `43114`
 
 `cast keccak` de la key es el hash que queda en `used`. Para la cadena de prueba `idem-key-1` ese hash es `0x725f93d687ea9f7711becb4038efae6cf67dd0aac1f175edb3094663eb051c97`.
 
+Desde este host no se mandó ninguna transacción a Sepolia. Sin RPC y sin firmante, el camino que corre es el stub.
+
 ## Mismo pedido, otro stack
 
 `solana-funding-lab` es el mismo retiro en Solana devnet, ya demostrable en este host.
@@ -97,6 +99,7 @@ El script rechaza los chain id `1`, `10`, `56`, `137`, `8453`, `42161` y `43114`
 | Idempotencia | `201`, replay `200`, conflicto `422`, sin key `400` | Los mismos códigos |
 | Body | `amount`, `token`, `to` | `amount`, `mint`, `destination` |
 | Campo de liquidación | `tx_hash` | `settlement_ref` |
+| Mensaje de cola | `uuid:attempt`, el intento empieza en 1 | El mismo payload |
 | Anti-replay | `LabVault.used[bytes32]`, keccak256 de la key en UTF-8 | Memo `sfl:` más el SHA-256 de la key |
 | Red | Sepolia `11155111`, o el stub | Devnet |
 | Proceso | Java 21, Spring Boot 3, systemd de usuario | Rust, systemd de usuario |
