@@ -1,6 +1,6 @@
 [Unit]
 Description=evm-funding-lab — withdrawals API on an EVM testnet
-Documentation=file:///home/rolando/Programacion/Solidity/evm-funding-lab/README.es.md
+Documentation=file:///home/rolando/Programacion/Solidity/evm-funding-lab/README-ES.md
 After=network-online.target
 Wants=network-online.target
 

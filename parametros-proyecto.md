@@ -132,7 +132,9 @@ Referencia de estilo de docs/contratos: `evm-smart-contracts-suite` (Foundry, pa
 ```
 evm-funding-lab/
 ├── parametros-proyecto.md     # este archivo
-├── README.md / README.es.md
+├── README.md
+├── README-EN.md
+├── README-ES.md
 ├── backend/                   # Spring Boot
 │   ├── pom.xml o build.gradle.kts
 │   └── src/main/java/...
