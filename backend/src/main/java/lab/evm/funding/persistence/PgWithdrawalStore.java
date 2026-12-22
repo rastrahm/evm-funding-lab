@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PgWithdrawalStore implements WithdrawalStore {
 
     private static final String COLUMNS = """
-            id, idempotency_key, body_hash, amount, token, to_address, status, tx_hash, attempts, created_at, updated_at
+            id, idempotency_key, body_hash, amount, token, to_address, status, tx_hash, attempts,
+            created_at, updated_at, pending_tx_hash, signed_tx, pending_nonce
             """;
 
     private static final RowMapper<Withdrawal> ROWS = (rs, rowNumber) -> new Withdrawal(
@@ -32,7 +33,10 @@ public class PgWithdrawalStore implements WithdrawalStore {
             rs.getString("tx_hash"),
             rs.getInt("attempts"),
             rs.getObject("created_at", java.time.OffsetDateTime.class).toInstant(),
-            rs.getObject("updated_at", java.time.OffsetDateTime.class).toInstant()
+            rs.getObject("updated_at", java.time.OffsetDateTime.class).toInstant(),
+            rs.getString("pending_tx_hash"),
+            rs.getString("signed_tx"),
+            rs.getObject("pending_nonce", Long.class)
     );
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -109,7 +113,8 @@ public class PgWithdrawalStore implements WithdrawalStore {
     public boolean markSettled(UUID id, int attempt, String txHash) {
         int updated = jdbc.update("""
                 update withdrawals
-                set status = 'settled', tx_hash = :txHash
+                set status = 'settled', tx_hash = :txHash,
+                    pending_tx_hash = null, signed_tx = null, pending_nonce = null
                 where id = :id and status = 'processing' and attempts = :attempt
                 """, new MapSqlParameterSource()
                 .addValue("id", id)
@@ -123,11 +128,28 @@ public class PgWithdrawalStore implements WithdrawalStore {
     public boolean markFailed(UUID id, int attempt) {
         int updated = jdbc.update("""
                 update withdrawals
-                set status = 'failed'
+                set status = 'failed',
+                    pending_tx_hash = null, signed_tx = null, pending_nonce = null
                 where id = :id and status = 'processing' and attempts = :attempt
                 """, new MapSqlParameterSource()
                 .addValue("id", id)
                 .addValue("attempt", attempt));
+        return updated == 1;
+    }
+
+    @Override
+    @Transactional
+    public boolean savePendingTransaction(UUID id, int attempt, String pendingTxHash, String signedTx, long nonce) {
+        int updated = jdbc.update("""
+                update withdrawals
+                set pending_tx_hash = :pendingTxHash, signed_tx = :signedTx, pending_nonce = :nonce
+                where id = :id and status = 'processing' and attempts = :attempt
+                """, new MapSqlParameterSource()
+                .addValue("id", id)
+                .addValue("attempt", attempt)
+                .addValue("pendingTxHash", pendingTxHash)
+                .addValue("signedTx", signedTx)
+                .addValue("nonce", nonce));
         return updated == 1;
     }
 

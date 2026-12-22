@@ -111,6 +111,27 @@ class WithdrawalWorkerTest {
     }
 
     @Test
+    void pendingTransactionStaysOffThePublicHashUntilSettled() {
+        Withdrawal created = accept();
+        queue.poll().orElseThrow();
+        store.claimAttempt(created.id(), 1);
+
+        assertTrue(store.savePendingTransaction(created.id(), 1, "0xabc", "0xsigned", 7));
+
+        Withdrawal pending = store.findById(created.id()).orElseThrow();
+        assertEquals("0xabc", pending.pendingTxHash());
+        assertEquals("0xsigned", pending.signedTx());
+        assertEquals(7L, pending.pendingNonce());
+        assertNull(pending.txHash());
+
+        assertTrue(store.markSettled(created.id(), 1, "0xabc"));
+        Withdrawal settled = store.findById(created.id()).orElseThrow();
+        assertEquals("0xabc", settled.txHash());
+        assertNull(settled.pendingTxHash());
+        assertNull(settled.signedTx());
+    }
+
+    @Test
     void transientFailureStopsAtThreeAttempts() {
         StubSettlement rail = StubSettlement.transientFailure();
         WithdrawalWorker worker = new WithdrawalWorker(store, queue, rail, 3);

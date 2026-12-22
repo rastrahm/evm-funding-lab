@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Set;
 
 import lab.evm.funding.withdrawal.SettlementPort;
+import lab.evm.funding.withdrawal.WithdrawalStore;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +20,8 @@ public class SettlementConfiguration {
             @Value("${app.chain.rpc-url:}") String rpcUrl,
             @Value("${app.chain.chain-id:0}") long chainId,
             @Value("${app.chain.signer-key:}") String signerKey,
-            @Value("${app.chain.vault-address:}") String vaultAddress
+            @Value("${app.chain.vault-address:}") String vaultAddress,
+            WithdrawalStore store
     ) throws IOException {
         if (rpcUrl.isBlank() || chainId == 0 || signerKey.isBlank() || vaultAddress.isBlank()) {
             return StubSettlement.confirm();
@@ -27,6 +29,6 @@ public class SettlementConfiguration {
         if (MAINNET_CHAIN_IDS.contains(chainId)) {
             throw new IllegalStateException("chain id " + chainId + " is mainnet; this lab stays on a testnet");
         }
-        return new EvmSettlementAdapter(rpcUrl, chainId, signerKey, vaultAddress);
+        return new EvmSettlementAdapter(rpcUrl, chainId, signerKey, vaultAddress, store);
     }
 }

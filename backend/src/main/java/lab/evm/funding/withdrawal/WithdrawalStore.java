@@ -17,6 +17,8 @@ public interface WithdrawalStore {
 
     boolean markFailed(UUID id, int attempt);
 
+    boolean savePendingTransaction(UUID id, int attempt, String pendingTxHash, String signedTx, long nonce);
+
     sealed interface InsertOutcome {
         record Stored(Withdrawal withdrawal) implements InsertOutcome {
         }
