@@ -31,7 +31,7 @@ class WithdrawCallTest {
 
     @Test
     void blankChainSettingsKeepTheStub() throws Exception {
-        SettlementPort port = new SettlementConfiguration().settlementPort("", 0L, "", "");
+        SettlementPort port = new SettlementConfiguration().settlementPort("", 0L, "", "", null);
 
         assertInstanceOf(StubSettlement.class, port);
     }
@@ -44,7 +44,8 @@ class WithdrawCallTest {
                 "http://127.0.0.1:8545",
                 1L,
                 "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
-                "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                null
         ));
     }
 }

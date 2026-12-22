@@ -14,7 +14,10 @@ public record Withdrawal(
         String txHash,
         int attempts,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String pendingTxHash,
+        String signedTx,
+        Long pendingNonce
 ) {
 
     public static Withdrawal accepted(UUID id, String idempotencyKey, String bodyHash, WithdrawalRequest request) {
@@ -29,7 +32,14 @@ public record Withdrawal(
                 null,
                 0,
                 null,
+                null,
+                null,
+                null,
                 null
         );
+    }
+
+    public boolean hasPendingTransaction() {
+        return pendingTxHash != null && signedTx != null && pendingNonce != null;
     }
 }
